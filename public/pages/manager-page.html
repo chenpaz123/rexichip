@@ -1,0 +1,85 @@
+<!--crate a page in the same way as the other pages in the public folder that has 3 options: create show, update show and delete show-->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.1/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-iYQeCzEYFbKjA/T2uDLTpkwGzCiq6soy8tYaI1GyVh/UjpbCx/TYkiZhlZB6+fzT"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="../css/style.css" />
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-md navbar-light bg-light">
+      <div class="container-fluid">
+        <a class="nav-link" href="index.html">
+          <span class="navbar-brand mb-0 h1">RexiChip</span>
+        </a>
+        <button
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarnav"
+          aria-controls="navbarnav"
+          aria-expanded="false"
+          aria-label="Toggle nav"
+          class="navbar-toggler"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarnav">
+          <ul class="navbar-nav">
+            <li class="nav-item">
+              <a class="nav-link" href="index.html">עמוד בית</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="vet-login.html">ממשק ווטרינר</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="visitor-page.html">ממשק מבקר</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="manager-login.html">ממשק מנהל</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="contact-us.html">צור קשר</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!--crate a page in the same way as the other pages in the public folder that has 3 options: create show, update show and delete show-->
+    <div class="container">
+      <div class="row">
+        <div class="col-12">
+          <h1>ברוכים הבאים לממשק המנהל</h1>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-12">
+          <h2>בחרו את הפעולה הרצויה</h2>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-12">
+          <a href="create-show.html" style="margin-bottom: 10px;" class="btn btn-primary">צור תערוכה</a>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-12">
+          <a href="update-show.html" style="margin-bottom: 10px;" class="btn btn-primary">עדכן תערוכה</a>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-12">
+          <a href="delete-show.html" style="margin-bottom: 10px;" class="btn btn-primary">מחק תערוכה</a>
+        </div>
+      </div>
+</body>
+</html>
