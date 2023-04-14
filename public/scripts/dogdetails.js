@@ -1,22 +1,107 @@
 //when pressing a button having the id of "button1" make post request to the server with the data from the input having the id of "chipnum" and print the response to the console in json format.
 //
 
+//vet section
+
 const vetfirstname = localStorage.getItem("vetfirstname");
 const vetlastname = localStorage.getItem("vetlastname");
 
 document.getElementById(
   "greeting"
 ).innerHTML += ` ${vetfirstname} ${vetlastname}`;
-function onFormSubmit() {
+/*function onFormSubmit() {
   event.preventDefault();
   CheckChip();
-}
+}*/
 
 //if button 2 is pressed reload the page
+document.getElementById("button2").addEventListener("click", () => {
+  location.reload();
+});
+
+import { getShows } from "./getshows.js";
+document.addEventListener("DOMContentLoaded", function () {
+  getShows();
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("form");
+  const showList = document.getElementById("show-list");
+  checkshow();
+  checkvetloggedin();
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    console.log(showList.value);
+    if (showList.value != "Select a Show") {
+      localStorage.setItem("showname", showList.value);
+      const chooseshow = document.getElementById("chooseshow");
+      chooseshow.style.display = "none";
+      scandog.style.display = "block";
+    } else {
+      alert("בחר תערוכה");
+    }
+  });
+});
+const scandog = document.getElementById("scan dog");
+scandog.style.display = "none";
+const checkshow = () => {
+  const showname = localStorage.getItem("showname");
+  if (showname) {
+    const chooseshow = document.getElementById("chooseshow");
+    chooseshow.style.display = "none";
+    scandog.style.display = "block";
+  }
+};
+
+const checkvetloggedin = () => {
+  const vetloggedin = localStorage.getItem("vetloggedin");
+  if (!vetloggedin) {
+    window.location.href = "vet-interface.html";
+  }
+};
+const logoutbtn = document.getElementById("logoutbtn");
+logoutbtn.addEventListener("click", () => {
+  localStorage.removeItem("vetloggedin");
+  localStorage.removeItem("showname");
+  localStorage.removeItem("vetfirstname");
+  localStorage.removeItem("vetlastname");
+  window.location.href = "vet-interface.html";
+});
+
+//chip section
+
+import firebasejson from "./firebaseconfig.json" assert { type: "json" };
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.14.0/firebase-app.js";
+import {
+  getDatabase,
+  ref,
+  set,
+  onValue,
+} from "https://www.gstatic.com/firebasejs/9.14.0/firebase-database.js";
+
+const firebaseConfig = firebasejson;
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+//on firebase change event activate a function
+
+onValue(ref(db, "chip/"), (snapshot) => {
+  const data = snapshot.val();
+  console.log("written chip" + data);
+  if (data != 0) {
+    //CheckChip(data);
+    //data = parseInt(data);
+    Clear();
+    getdatafrommoagdb(data);
+  }
+  //change the value of the chip number in the database to 0
+  setTimeout(200);
+  set(ref(db, "chip/"), 0);
+});
 
 //write the checkchip function in a way that it will work with the server
+/*
 const CheckChip = async (chipnum) => {
-  Clear();
   //var chipnum = document.getElementById("chipnum").value;
   var url = `http://localhost:3000/GetChipNumFromESP/${chipnum}`;
   var senddata = { ChipNum: parseInt(chipnum) };
@@ -38,11 +123,42 @@ const CheckChip = async (chipnum) => {
     console.log(error);
     alert("אין חיבור לשרת");
   }
+};*/
+
+//// fetch to this address https://dogsearch.moag.gov.il/api/GetAnimalDetails with the body {"SearchParam":"939000011003017","top":10,"skip":0}
+const getdatafrommoagdb = async (ChipNum) => {
+  console.log(ChipNum);
+  console.log("in find with " + ChipNum);
+  const url = "https://dogsearch.moag.gov.il/api/GetAnimalDetails";
+  const senddata = { SearchParam: ChipNum, top: 10, skip: 0 };
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      body: JSON.stringify(senddata),
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    const data = await response.json();
+    console.log(data);
+    await addDogToShow(data);
+  } catch (error) {
+    console.log(error);
+  }
 };
 
-const addDogToShow = async () => {
+const addDogToShow = async (
+  //chipnum,
+  chipdata
+) => {
+  if (chipdata["Count"] == 0) {
+    alert("המאגר לא זמין כעת, נסה שוב בעוד מספר שניות");
+    return;
+  }
+  console.log(chipdata);
+
   const url = `http://localhost:3000/addDogToShow`;
-  const Show = localStorage.getItem("KenelClubName");
+  const Show = localStorage.getItem("showname");
   console.log(Show);
   document.getElementById("scan dog").style.display = "none";
   try {
@@ -54,6 +170,8 @@ const addDogToShow = async () => {
       },
       body: JSON.stringify({
         Show: Show,
+        data: chipdata,
+        //chioNum: chipnum,
       }),
     });
     console.log("after fetch");
@@ -79,6 +197,10 @@ const addDogToShow = async () => {
     console.log(error);
   }
 };
+
+//getdatafrommoagdb(939000011003017);
+
+//page section
 
 const Clear = () =>
   //clear the data from the previous search
@@ -129,33 +251,3 @@ const PrintData = (data) => {
   }
 };
 //document.getElementById("button2").addEventListener("click", addDogToShow);
-import firebasejson from "./firebaseconfig.json" assert { type: "json" };
-import { initializeApp } from "https://www.gstatic.com/firebasejs/9.14.0/firebase-app.js";
-import {
-  getDatabase,
-  ref,
-  set,
-  onValue,
-} from "https://www.gstatic.com/firebasejs/9.14.0/firebase-database.js";
-
-const firebaseConfig = firebasejson;
-const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
-
-//on firebase change event activate a function
-
-onValue(ref(db, "chip/"), (snapshot) => {
-  const data = snapshot.val();
-  console.log(data);
-  if (data != 0) {
-    CheckChip(data);
-  }
-  //change the value of the chip number in the database to 0
-  setTimeout(200);
-  set(ref(db, "chip/"), 0);
-});
-
-//if button 2 is pressed reload the page
-document.getElementById("button2").addEventListener("click", () => {
-  location.reload();
-});
