@@ -202,22 +202,31 @@ const PrintData = (data) => {
 
   if (data["brucelladate"] == undefined) {
     document.getElementById("brucelladate").innerHTML = "לא נמצא";
-    document.getElementById("brucellavalid").style.color = "red";
+    document.getElementById("brucelladate").style.color = "red";
+    document.getElementById("brucelladate").style.fontWeight = "bold";
+    document.getElementById("brucelladate").style.fontSize = "30px";
   }
 
   if (data["KalevetValid"]) {
     document.getElementById("kalevetvalid").style.color = "green";
     document.getElementById("kalevetvalid").innerHTML = "בתוקף";
+    document.getElementById("kalevetvalid").style.fontWeight = "bold";
+    document.getElementById("kalevetvalid").style.fontSize = "30px";
   } else {
     document.getElementById("kalevetvalid").style.color = "red";
     document.getElementById("kalevetvalid").innerHTML = "לא בתוקף";
+    document.getElementById("kalevetvalid").style.fontWeight = "bold";
+    document.getElementById("kalevetvalid").style.fontSize = "30px";
   }
   if (data["BrucellaValid"]) {
     document.getElementById("brucellavalid").style.color = "green";
     document.getElementById("brucellavalid").innerHTML = "בתוקף";
+    document.getElementById("brucellavalid").style.fontWeight = "bold";
+    document.getElementById("brucellavalid").style.fontSize = "30px";
   } else {
     document.getElementById("brucellavalid").style.color = "red";
     document.getElementById("brucellavalid").innerHTML = "לא בתוקף";
+    document.getElementById("brucellavalid").style.fontWeight = "bold";
+    document.getElementById("brucellavalid").style.fontSize = "30px";
   }
 };
-//document.getElementById("button2").addEventListener("click", addDogToShow);
