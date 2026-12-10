@@ -4,16 +4,18 @@ A Node.js server with Express framework for streamlining show registration and v
 
 ```bash
 npm install
-
-replace the provided createworker.js with the original file that is in the following path:
-\node_modules\tesseract.js\src\createworker.js
 ```
+
+Put the Firebase service account at `src/firebase/key.json` (or set `FIREBASE_SERVICE_ACCOUNT` to its JSON),
+and set `MANAGER_EMAILS` (comma-separated) to the emails allowed to manage shows.
 
 ## Usage
 
 ```bash
 npm run dev
 ```
+
+Then open http://localhost:3000 (the server also serves the pages in `public/`).
 
 ## Authors and acknowledgment
 

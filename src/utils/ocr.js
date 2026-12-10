@@ -44,9 +44,30 @@ const extractResult = (text) => {
   }
 };
 
+const fs = require("fs");
+const path = require("path");
 const { createWorker } = require("tesseract.js");
 
-const worker = createWorker();
+// The *.traineddata files sit in the repo root. readOnly: the deploy's disk is
+// read-only on Vercel, so never try to write a cache back.
+const LANG_DIR = path.join(__dirname, "../..");
+// Literal paths on purpose: Vercel's file tracing follows them and bundles the
+// files with the function (it can't see the .wasm tesseract.js-core loads, nor
+// the language data). Without the language files tesseract would silently
+// download a different model from its CDN instead of failing.
+const ocrFilesMissing = () => {
+  try {
+    require.resolve("tesseract.js-core/tesseract-core-simd.wasm");
+    require.resolve("tesseract.js-core/tesseract-core.wasm");
+  } catch (e) {
+    return true;
+  }
+  return (
+    !fs.existsSync(path.join(__dirname, "../../eng.traineddata")) ||
+    !fs.existsSync(path.join(__dirname, "../../heb.traineddata")) ||
+    !fs.existsSync(path.join(__dirname, "../../osd.traineddata"))
+  );
+};
 /**
  * Reads the text from an image file using Tesseract.js.
  *
@@ -57,9 +78,39 @@ const worker = createWorker();
  * @param {number} [psm=3] - The page segmentation mode.
  * @returns {Promise<string>} A promise that resolves to the extracted text.
  */
-const ReadText = async (imgfile, oem, psm) => {
+// shortcut: per-instance cap. Each OCR worker takes ~320MB and a Vercel function
+// gets 2GB, so ~6 parallel uploads would crash the instance and fail them all.
+// Raise if the function's memory is raised.
+const MAX_CONCURRENT_OCR = 3;
+let running = 0;
+const waiting = [];
+const withOcrSlot = async (fn) => {
+  if (running >= MAX_CONCURRENT_OCR) {
+    await new Promise((resolve) => waiting.push(resolve)); // the finishing call hands us its slot
+  } else {
+    running++;
+  }
+  try {
+    return await fn();
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
+};
+
+const ReadText = (imgfile, oem, psm) => withOcrSlot(() => readTextNow(imgfile, oem, psm));
+
+const readTextNow = async (imgfile, oem, psm) => {
   const oem_var = oem || 2;
   const psm_var = psm || 3;
+  if (ocrFilesMissing()) {
+    console.error(`OCR files missing (*.traineddata in ${LANG_DIR} or tesseract .wasm)`);
+    return "An error occurred: OCR files missing";
+  }
+  // A fresh worker per call: a terminated worker can't be reused, which is
+  // what the old hand-patched node_modules/tesseract.js/src/createWorker.js hid.
+  const worker = createWorker({ cachePath: LANG_DIR, cacheMethod: "readOnly" });
 
   try {
     await worker.load();
@@ -87,4 +138,4 @@ const ReadText = async (imgfile, oem, psm) => {
   }
 };
 
-module.exports = { extractDates, extractChip, extractResult, ReadText };
+module.exports = { extractDates, extractChip, extractResult, ReadText, withOcrSlot, MAX_CONCURRENT_OCR };

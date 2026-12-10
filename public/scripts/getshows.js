@@ -8,7 +8,7 @@
 const getShows = async () => {
   try {
     // Fetch the show data from the server
-    const response = await fetch("http://localhost:3000/getallshows");
+    const response = await fetch("/getallshows");
     const data = await response.json();
     console.log(data);
     const shows = data.shows;

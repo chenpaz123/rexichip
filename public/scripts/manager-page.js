@@ -1,6 +1,45 @@
+import firebasejson from "./firebaseconfig.json" with { type: "json" };
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.19.1/firebase-app.js";
+import {
+  getAuth,
+  onAuthStateChanged,
+  signOut,
+} from "https://www.gstatic.com/firebasejs/9.19.1/firebase-auth.js";
+
+const auth = getAuth(initializeApp(firebasejson));
+// Resolves once Firebase restores the session signed in on manager-login.html.
+const userReady = new Promise((resolve) => {
+  const stop = onAuthStateChanged(auth, (user) => {
+    stop();
+    resolve(user);
+  });
+});
+
+// Manager actions send the Firebase ID token; the server checks it (requireManager).
+const managerFetch = async (url, method, body) => {
+  try {
+    const user = await userReady;
+    const response = await fetch(url, {
+      method: method,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${await user.getIdToken()}`,
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    console.log(data);
+    if (data.status === 401) alert("אין לך הרשאת מנהל");
+    else if (data.status >= 400 && data.message) alert(data.message);
+    getShows();
+  } catch (error) {
+    console.log(error);
+  }
+};
+
 const getShows = async () => {
   try {
-    const response = await fetch("http://localhost:3000/getallshows");
+    const response = await fetch("/getallshows");
     const data = await response.json();
     console.log(data);
     const shows = data.shows;
@@ -67,33 +106,26 @@ const setupEventListenersForShow = (show) => {
     const deleteShowButtonsure = document.getElementById(
       "deleteShowButtonsure"
     );
-    deleteShowButtonsure.onclick = null; // Reset the event handler
-    deleteShowButtonsure.addEventListener(
-      "click",
-      async function deleteShowAndCloseModal() {
-        await deleteShow(show);
+    // onclick (not addEventListener) so opening the modal for another show replaces the handler
+    deleteShowButtonsure.onclick = async () => {
+      await deleteShow(show);
 
-        // Close the modal
-        const deleteShowModalElement =
-          document.getElementById("deleteShowModal");
-        const deleteShowModal = bootstrap.Modal.getInstance(
-          deleteShowModalElement
-        );
-        deleteShowModal.hide();
-
-        // Remove the event listener
-        deleteShowButtonsure.removeEventListener(
-          "click",
-          deleteShowAndCloseModal
-        );
-      }
-    );
+      // Close the modal
+      const deleteShowModalElement = document.getElementById("deleteShowModal");
+      const deleteShowModal = bootstrap.Modal.getInstance(deleteShowModalElement);
+      deleteShowModal.hide();
+    };
   });
 
   const updateBtn = document.getElementById(`updateBtn-${show.name}`);
   updateBtn.addEventListener("click", () => {
+    // Start from the current values, so changing only the description keeps name and date.
+    document.getElementById("updateshowName").value = show.name;
+    document.getElementById("updateshowDate").value = show.date.split(".").reverse().join("-"); // DD.MM.YYYY -> YYYY-MM-DD
+    document.getElementById("updateshowDescription").value = show.desc || "";
     const updateShowButton = document.getElementById("updateShowButton");
-    updateShowButton.addEventListener("click", async () => {
+    // onclick (not addEventListener) so opening the modal for another show replaces the handler
+    updateShowButton.onclick = async () => {
       const oldshow = show;
       console.log(oldshow);
       const updatedShow = {
@@ -109,67 +141,15 @@ const setupEventListenersForShow = (show) => {
         updateShowModalElement
       );
       updateShowModal.hide();
-
-      // Remove the event listener
-      updateShowButton.removeEventListener("click", updateShowButton);
-    });
+    };
   });
 };
-const updateShow = async (oldshow, updatedShow) => {
-  try {
-    const response = await fetch("http://localhost:3000/updateshow", {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        oldshow: oldshow,
-        updatedshow: updatedShow,
-      }),
-    });
-    const data = await response.json();
-    console.log(data);
-    getShows();
-  } catch (error) {
-    console.log(error);
-  }
-};
-const deleteShow = async (show) => {
-  try {
-    const response = await fetch("http://localhost:3000/deleteshow", {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(show),
-    });
-    const data = await response.json();
-    console.log(data);
-    getShows();
-  } catch (error) {
-    console.log(error);
-  }
-};
+const updateShow = (oldshow, updatedShow) =>
+  managerFetch("/updateshow", "PATCH", { oldshow: oldshow, updatedshow: updatedShow });
 
-// handle create show
-const createShow = async (show) => {
-  try {
-    console.log("inside create show");
-    console.log(show);
-    const response = await fetch("http://localhost:3000/createshow", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(show),
-    });
-    const data = await response.json();
-    console.log(data);
-    getShows();
-  } catch (error) {
-    console.log(error);
-  }
-};
+const deleteShow = (show) => managerFetch("/deleteshow", "DELETE", show);
+
+const createShow = (show) => managerFetch("/createshow", "POST", show);
 //handle it with the button in the modal
 const createShowButton = document.getElementById("createShowButton");
 createShowButton.addEventListener(
@@ -190,13 +170,15 @@ createShowButton.addEventListener(
     createShowModal.hide();
   }
 );
-window.addEventListener("DOMContentLoaded", () => {
-  if (!localStorage.getItem("user")) {
+userReady.then((user) => {
+  if (!user || !localStorage.getItem("user")) {
+    localStorage.removeItem("user");
     window.location.href = "manager-login.html";
   }
 });
 
-document.getElementById("logout").addEventListener("click", () => {
+document.getElementById("logout").addEventListener("click", async () => {
   localStorage.removeItem("user");
+  await signOut(auth);
   window.location.href = "manager-login.html";
 });
