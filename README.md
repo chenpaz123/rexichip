@@ -1,3 +1,7 @@
+# RexiChip
+
+> Continued from [chenpaz123/dogsearch](https://github.com/chenpaz123/dogsearch) (full history, except a credentials file removed from it). The upgrade plan lives in [`plans/`](plans/).
+
 A Node.js server with Express framework for streamlining show registration and verification of Brucella and rabies vaccinations through secure data integration, removing the need for manual on-site inspection.
 
 ## Installation
