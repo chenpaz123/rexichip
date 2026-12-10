@@ -14,13 +14,14 @@ Order: **gate and vet first** (that's the bottleneck at 1000 dogs), on a gradual
 | Goal | Pilot plus portfolio; success = a recorded demo of a simulated show |
 | Customer | None right now |
 | Scale | Up to ~1000 dogs per show |
-| Frontend | Gradual move to Next.js + TS (page by page) |
+| Frontend | **New build** of all pages in Next.js + TS (not keeping the old pages); the server logic (controllers) is reused |
 | Language | Hebrew/English toggle (RTL/LTR) |
 | First increment | Gate and vet |
 | Gate | Green/red with a reason, entry record, manual vet override, live queue screen |
 | Internet | Assume yes in v1 (offline later) |
 | Ministry data | Both: fake dogs plus a fake server for scale, plus a few real dogs (with consent) |
-| Vet identification | Keep the licence check (data.gov.il) |
+| Vet identification | Licence number + **last name**, checked **on the server** with an exact match against the registry (data.gov.il); plus a recommendation: a show-day gate code from the organizer (see below) |
+| Brucellosis | Valid only if the test date is **no more than one year before the show day**, and not after it |
 | Hardware | Pi exists, not checked lately |
 
 ## Problem decomposition (Phase 1)
@@ -42,20 +43,25 @@ Order: **gate and vet first** (that's the bottleneck at 1000 dogs), on a gradual
 - ✗ The data.gov.il licence registry is still available in the same format.
 - ✗ The Pi and its reader work (Chen will check).
 - ✓ Email/password login on Vercel works without authorized domains (tested on production).
+- ✓ The registry exposes `שם_פרטי`, `שם_משפחה`, `מספר_רשיון` (as used by `vet-login-script.js`).
+
+**Findings in the existing code that the plan fixes:**
+- The vet login searches the registry with `q=` (free text across every field). Typing any first name returns some vet and logs in as them. It also runs entirely in the browser, so it can be skipped (`vet-login-script.js:40`).
+- `GetBrucellaValid` counts "a year" as 365 days. In a leap year, a test from exactly one year before the show is rejected (366 days). Fix: compare against `showDate − 1 year` (`hisunvalid.js`).
 
 ## Options and choice (Develop)
-- **Frontend architecture:** (a) Next.js alongside Express in two projects; (b) **Next.js in the same repo, gradually taking over Express routes using the existing controllers** (strangler); (c) a full rewrite.
-  → **Recommendation: (b).** The controllers are already separate from the routers (plain functions), so a Next route handler can call them as-is. One Vercel project, and the old pages in `public/` keep running until they're replaced.
+- **Frontend architecture (Chen's decision: build the pages from scratch):** a Next.js app in the same repo. The pages are written from scratch, and the server logic (the controllers in `src/controllers`, plain functions) is called from route handlers, so no logic is rewritten. One Vercel project. The old pages are deleted once the new flow reaches parity (a parity checklist per flow).
+- **Vet identification:** the registry is public data, so licence number + last name proves knowledge, not identity. Inexpensive reinforcement: **a gate code the organizer creates for each show day** and hands to the vets in person. Three fields at the start of the day, no more.
 - **Data model:** `shows/{autoId}` with `name`, `date`, `desc` fields; `shows/{id}/dogs/{chip}` stays; adds `shows/{id}/entries/{autoId}` and `gates/{gateId}` with a scan channel per gate.
 
 ## Phases (each one closes and is verifiable on its own)
 
-### P0: Foundation: Next.js + TS + i18n alongside what exists. Status: NOT STARTED
-- [ ] Next.js (App Router) + TS in the repo; the existing controllers called from route handlers
-- [ ] he/en i18n with `dir` rtl/ltr; a shared layout
-- [ ] The old pages in `public/` keep working unchanged
+### P0: Foundation: Next.js + TS + i18n, server logic reused. Status: NOT STARTED
+- [ ] Next.js (App Router) + TS in the repo; route handlers call the existing controllers (show list, visitor, manager, dogs)
+- [ ] he/en i18n with `dir` rtl/ltr; a shared layout and design system (one visual language)
+- [ ] A parity checklist for each existing flow (upload, vet, manager, show list); the old pages are deleted only once their flow passes it
 - [ ] CI: build + lint + typecheck + jest
-**Verification:** `npm run build && npm test` pass; on a Vercel preview, all 4 existing flows (show list, upload, vet, manager) behave exactly as in production; a he↔en toggle on a sample page.
+**Verification:** `npm run build && npm test` pass; the existing API tests (47) pass against the route handlers; on a Vercel preview, a he↔en toggle switches the text and direction.
 
 ### P1: Data model v2 + migration. Status: NOT STARTED
 - [ ] `shows/{autoId}` + name/date fields; the controllers move over to it
@@ -64,11 +70,12 @@ Order: **gate and vet first** (that's the bottleneck at 1000 dogs), on a gradual
 **Verification:** migration tests on an in-memory Firestore or emulator (show + 1000 dogs, a second run changes nothing); dry-run on production prints a report without writing; renaming a show = changing a field.
 
 ### P2: Gate v1. Status: NOT STARTED
-- [ ] Vet login (licence check) → choose show and gate
+- [ ] Vet login **on the server**: licence number + last name, exact match against the registry (not `q=`), + a gate code for the show day; a session for the vet
+- [ ] Brucellosis validity: test date ∈ [show day − 1 year, show day], with leap years handled
 - [ ] A scan channel per gate in RTDB (`gates/{gateId}/scan`); an update to the Pi script
 - [ ] A decision screen: large green/red with a reason (rabies expired / brucellosis missing / chip not registered)
 - [ ] Record an entry + manual override with a mandatory note
-**Verification:** unit tests for the decision logic (all combinations + edges: missing dates, a 1-year boundary); a simulated scan → correct screen within ≤2s on a preview; two parallel gates don't interfere with each other.
+**Verification:** unit tests for the decision logic (all combinations + edges: missing dates, exactly one year before including a leap year, a test date after the show day); vet login: wrong licence / wrong last name / wrong gate code / a free name like "דוד" → refused; a simulated scan → correct screen within ≤2s on a preview; two parallel gates don't interfere with each other.
 
 ### P3: Simulation for 1000 dogs + fake Ministry server. Status: NOT STARTED
 - [ ] A fake Ministry server (mock mode via an environment variable); 1000 made-up dogs, with no real people's data
@@ -90,9 +97,7 @@ Order: **gate and vet first** (that's the bottleneck at 1000 dogs), on a gradual
 - **Data:** v1 is descriptive (entry counts); later diagnostic (where they get stuck, why refused).
 - **Adoption (7P):** no customer yet. The demo is the "Promotion"; a club is the "Place" in the future.
 - **Agile:** after each phase, a preview and a short demo to Chen before moving on.
-- **Security:** the vet's licence check isn't strong authentication (anyone who knows a licence number can get in). It's open for a later decision. The service key leaked in the original's history needs revoking (outside this repo).
+- **Security:** vet identification = licence + last name (public data) + a show-day gate code from the organizer. The service key leaked in the original's history needs revoking (outside this repo).
 
 ## Open questions for Chen
-1. Vet identification: is the licence check alone enough, given that it isn't strong authentication?
-2. Is the 1-year brucellosis validity rule correct and fixed? Are there other requirements at the gate?
-3. Should the old pages stay until they're replaced, or should P0 also move the home page?
+1. Gate code from the organizer: add it (my recommendation), or is licence + last name enough?
