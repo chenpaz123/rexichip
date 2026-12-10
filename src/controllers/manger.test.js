@@ -23,6 +23,7 @@ const makeDb = (db) => {
   });
   const colRef = (path) => ({
     doc: (id) => docRef(`${path}/${id}`),
+    limit: () => colRef(path),
     get: async () => {
       const docs = childrenOf(path).map((k) => ({ id: k.split("/").pop(), data: () => store.get(k) }));
       return { docs, size: docs.length, empty: docs.length === 0, forEach: (f) => docs.forEach(f) };
@@ -110,6 +111,26 @@ describe("updateshow", () => {
     const res = await updateshow(old, { name: "אחרת", date: "2024-01-01", desc: "d" });
     expect(res).toEqual({ message: "show already exists", status: 400 });
     expect(db.store.get("shows/אחרת - 01.01.2024")).toEqual({ desc: "other" });
+    expect(dogsOf(db, OLD)).toHaveLength(2);
+  });
+
+  test("an empty or invalid date is refused instead of moving the show to '<name> - null'", async () => {
+    seed(db, 2);
+    for (const date of ["", undefined, "garbage"]) {
+      expect(await updateshow(old, { name: old.name, date, desc: "d" })).toEqual({ message: "תאריך התערוכה לא תקין", status: 400 });
+    }
+    expect([...db.store.keys()].some((k) => k.includes("null"))).toBe(false);
+    expect(dogsOf(db, OLD)).toHaveLength(2);
+    expect((await createShow("תקין", "", "d")).status).toBe(400);
+    expect(db.store.has("shows/תקין - null")).toBe(false);
+  });
+
+  test("renaming onto an id that still holds orphaned dogs is refused", async () => {
+    seed(db, 2);
+    db.store.set("shows/אחרת - 01.01.2024/dogs/777", { brucellaDate: "old" });
+    const res = await updateshow(old, { name: "אחרת", date: "2024-01-01", desc: "d" });
+    expect(res.status).toBe(400);
+    expect(db.store.has("shows/אחרת - 01.01.2024")).toBe(false);
     expect(dogsOf(db, OLD)).toHaveLength(2);
   });
 

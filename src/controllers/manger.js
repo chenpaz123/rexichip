@@ -5,6 +5,8 @@ const { fixdatetodot } = require("../utils/fixdate");
 // so a name containing " - " can never be updated or deleted; "/" isn't allowed in ids.
 const isValidShowName = (name) => typeof name === "string" && name.trim() !== "" && !/ - |\//.test(name);
 const INVALID_NAME = { message: "שם התערוכה לא יכול להכיל ' - ' או '/'", status: 400 };
+// fixdatetodot returns null for an empty or unparseable date; it must never become part of an id.
+const INVALID_DATE = { message: "תאריך התערוכה לא תקין", status: 400 };
 // Firestore allows at most 500 writes per batch.
 const BATCH_LIMIT = 500;
 /**
@@ -19,6 +21,7 @@ const BATCH_LIMIT = 500;
 const createShow = async (showName, date, desc) => {
   if (!isValidShowName(showName)) return INVALID_NAME;
   date = fixdatetodot(date);
+  if (!date) return INVALID_DATE;
   const show = await db.collection("shows").doc(`${showName} - ${date}`);
   //set the desc as a field in the show document
   const showdesc = await db
@@ -126,6 +129,7 @@ const updateshow = async (oldshow, updatedshow) => {
   const oldshowdoc = db.collection("shows").doc(`${oldshow.name} - ${oldshow.date}`);
   if (!isValidShowName(updatedshow.name)) return INVALID_NAME;
   updatedshow.date = fixdatetodot(updatedshow.date);
+  if (!updatedshow.date) return INVALID_DATE;
   const newshowdoc = db.collection("shows").doc(`${updatedshow.name} - ${updatedshow.date}`);
   try {
     const oldSnap = await oldshowdoc.get();
@@ -143,6 +147,10 @@ const updateshow = async (oldshow, updatedshow) => {
     }
     if ((await newshowdoc.get()).exists) {
       return { message: "show already exists", status: 400 };
+    }
+    // Dogs orphaned there by the old update/delete would mix in; see scripts/find-orphan-dogs.js.
+    if (!(await newshowdoc.collection("dogs").limit(1).get()).empty) {
+      return { message: "the new name and date still hold dogs from a deleted show", status: 400 };
     }
     // Rename: copy the show and every dog first, check they all arrived, and only
     // then delete the old show, so a failure midway can leave a copy but never lose dogs.
