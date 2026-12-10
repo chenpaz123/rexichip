@@ -30,6 +30,7 @@ const managerFetch = async (url, method, body) => {
     const data = await response.json();
     console.log(data);
     if (data.status === 401) alert("אין לך הרשאת מנהל");
+    else if (data.status >= 400 && data.message) alert(data.message);
     getShows();
   } catch (error) {
     console.log(error);

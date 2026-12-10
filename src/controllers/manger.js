@@ -1,5 +1,12 @@
 const { db } = require("../firebase/firebase");
 const { fixdatetodot } = require("../utils/fixdate");
+
+// A show's Firestore id is "<name> - <date>" and the app splits it on " - ",
+// so a name containing " - " can never be updated or deleted; "/" isn't allowed in ids.
+const isValidShowName = (name) => typeof name === "string" && name.trim() !== "" && !/ - |\//.test(name);
+const INVALID_NAME = { message: "שם התערוכה לא יכול להכיל ' - ' או '/'", status: 400 };
+// Firestore allows at most 500 writes per batch.
+const BATCH_LIMIT = 500;
 /**
  * Creates a new show in the database with a given showName and date.
  *
@@ -10,6 +17,7 @@ const { fixdatetodot } = require("../utils/fixdate");
  */
 
 const createShow = async (showName, date, desc) => {
+  if (!isValidShowName(showName)) return INVALID_NAME;
   date = fixdatetodot(date);
   const show = await db.collection("shows").doc(`${showName} - ${date}`);
   //set the desc as a field in the show document
@@ -92,7 +100,8 @@ const deleteShow = async (show) => {
         status: 400,
       };
     }
-    await showdoc.delete();
+    // recursiveDelete also removes the show's dogs subcollection; doc.delete() would orphan it.
+    await db.recursiveDelete(showdoc);
     return {
       message: "show deleted",
       status: 200,
@@ -114,35 +123,61 @@ const deleteShow = async (show) => {
 
 const updateshow = async (oldshow, updatedshow) => {
   console.log(oldshow, updatedshow);
-  const oldshowName = `${oldshow.name} - ${oldshow.date}`;
-  const oldshowdoc = await db.collection("shows").doc(`${oldshowName}`);
+  const oldshowdoc = db.collection("shows").doc(`${oldshow.name} - ${oldshow.date}`);
+  if (!isValidShowName(updatedshow.name)) return INVALID_NAME;
   updatedshow.date = fixdatetodot(updatedshow.date);
-  const newshowName = `${updatedshow.name} - ${updatedshow.date}`;
-  const newshowdoc = await db.collection("shows").doc(`${newshowName}`);
-  //update the old show with the new one
+  const newshowdoc = db.collection("shows").doc(`${updatedshow.name} - ${updatedshow.date}`);
   try {
-    if (!(await oldshowdoc.get()).exists) {
+    const oldSnap = await oldshowdoc.get();
+    if (!oldSnap.exists) {
       return {
         message: "show does not exist",
         status: 400,
       };
     }
-    await newshowdoc.set({
-      desc: updatedshow.desc,
-    });
-    await oldshowdoc.delete();
+    // Same name and date: only the description changes. (The old code wrote the
+    // new doc and then deleted the "old" one, which was the same doc.)
+    if (newshowdoc.id === oldshowdoc.id) {
+      await oldshowdoc.update({ desc: updatedshow.desc });
+      return { message: "show updated", status: 200 };
+    }
+    if ((await newshowdoc.get()).exists) {
+      return { message: "show already exists", status: 400 };
+    }
+    // Rename: copy the show and every dog first, check they all arrived, and only
+    // then delete the old show, so a failure midway can leave a copy but never lose dogs.
+    // shortcut: a dog written to the old show while this runs is lost; renames are rare
+    // and done by a manager, upgrade to a transaction-based move if that changes.
+    const dogs = (await oldshowdoc.collection("dogs").get()).docs;
+    const writes = [[newshowdoc, { ...oldSnap.data(), desc: updatedshow.desc }]];
+    dogs.forEach((dog) => writes.push([newshowdoc.collection("dogs").doc(dog.id), dog.data()]));
+    for (let i = 0; i < writes.length; i += BATCH_LIMIT) {
+      const batch = db.batch();
+      writes.slice(i, i + BATCH_LIMIT).forEach(([ref, data]) => batch.set(ref, data));
+      await batch.commit();
+    }
+    const copied = (await newshowdoc.collection("dogs").get()).size;
+    if (copied !== dogs.length) {
+      return {
+        message: `copied ${copied} of ${dogs.length} dogs; the old show was kept`,
+        status: 500,
+      };
+    }
+    await db.recursiveDelete(oldshowdoc);
     return {
       message: "show updated",
       status: 200,
     };
   } catch (error) {
+    console.error("updateshow failed:", error);
     return {
-      error: error,
+      error: String(error),
       status: 400,
     };
   }
 };
 module.exports = {
+  isValidShowName,
   createShow,
   getallshows,
   deleteShow,
