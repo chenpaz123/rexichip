@@ -23,6 +23,7 @@ const addDogToShow = async ({
   Show, // Show to add the dog to
 }) => {
   const docname = `${Show}`;
+  let HisunDate, IsValid, brucelladate, doc;
   // Extract dog information from the data object
   try {
     const dog = data["AnimalDetails"][0]; //dog data
@@ -40,7 +41,7 @@ const addDogToShow = async ({
       .doc(String(ChipNum));
 
     // Retrieve the dog document from the database
-    const doc = await docRef.get();
+    doc = await docRef.get();
     // If the Kalevet is valid and the dog document exists in the database,
     //update the dog information
     if (IsValid && doc.exists) {

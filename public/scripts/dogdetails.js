@@ -66,7 +66,7 @@ logoutbtn.addEventListener("click", () => {
 
 //chip section
 
-import firebasejson from "./firebaseconfig.json" assert { type: "json" };
+import firebasejson from "./firebaseconfig.json" with { type: "json" };
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.14.0/firebase-app.js";
 import {
   getDatabase,
@@ -127,7 +127,7 @@ const addDogToShow = async (chipdata) => {
   }
   console.log(chipdata);
 
-  const url = `http://localhost:3000/addDogToShow`;
+  const url = `/addDogToShow`;
   const Show = localStorage.getItem("showname");
   console.log(Show);
   document.getElementById("scan dog").style.display = "none";

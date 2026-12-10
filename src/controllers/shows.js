@@ -2,7 +2,7 @@ const moment = require("moment");
 const { db } = require("../firebase/firebase");
 
 const addshow = async ({ KenelClubName }) => {
-  ShowDate = moment(Date.now()).format("DD.MM.YYYY");
+  const ShowDate = moment(Date.now()).format("DD.MM.YYYY");
   const docname = `${KenelClubName} - ${ShowDate}`;
   console.log(ShowDate);
   console.log(docname);
