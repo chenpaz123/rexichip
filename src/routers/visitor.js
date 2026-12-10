@@ -12,6 +12,8 @@ const router = express.Router();
  * @param {string} req.body.showdate - The date of the show the visitor attended.
  * @param {string} req.body.image - The image associated with the visitor.
  * @param {string} req.body.chipnum - The chip number of the dog associated with the visitor.
+ * @param {string} req.body.show - The full show name ("name - date") to save the Brucella date under.
+ * @param {string} req.body.brucelladate - The Brucella date the visitor typed (DD/MM/YYYY).
  * @param {Object} res - The Express response object.
  */
 router.post("/visitordata", async (req, res) => {
@@ -19,6 +21,8 @@ router.post("/visitordata", async (req, res) => {
     showdate: req.body.showdate,
     image: req.body.image,
     chipnum: req.body.chipnum,
+    show: req.body.show,
+    brucelladate: req.body.brucelladate,
   });
   res.send(response);
 });

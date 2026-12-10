@@ -28,6 +28,16 @@ const {
 // to extract information such as dates, chip number, and test result.
 const ocr = async (image) => {
   console.log("ocr started");
+  // Only image URLs (the site sends imgur links): a plain path would make the
+  // server read and OCR its own files.
+  if (typeof image !== "string" || !/^https?:\/\//i.test(image)) {
+    return {
+      status: 405,
+      message: "אין תמונה",
+    };
+  }
+  let date;
+  let chip1;
 
   // Read text from the image using OCR
   const text = await ReadText(image);

@@ -22,15 +22,20 @@
  *  - 405: אין תמונה (No image)
  *  - 406: מספר שבב לא תואם (Chip number does not match)
  *  - 407: ברוצלה לא שלילית (Brucella not negative)
+ *  - 408: התאריך שהוזן לא תואם לאישור (Entered date doesn't match the certificate)
+ *
+ * On 201 the Brucella date is already saved to the show: the server writes it
+ * itself, so a client can't record a date that didn't pass these checks.
  */
 
 // Import required modules
 const { ocr } = require("../controllers/ocr");
+const { brucellafiresotre } = require("../controllers/brucella");
 const { GetBrucellaValid } = require("../utils/hisunvalid");
 const { fixdate } = require("../utils/fixdate");
 
 // Define the main getvisitordata function
-const getvisitordata = async ({ showdate, image, chipnum }) => {
+const getvisitordata = async ({ showdate, image, chipnum, show, brucelladate }) => {
   try {
     console.log(showdate, image);
     // Check if image is undefined, return an error status and message if true
@@ -42,6 +47,9 @@ const getvisitordata = async ({ showdate, image, chipnum }) => {
     }
     // Call the OCR function to get the date and chip number
     const { date, chip, result } = await ocr(image);
+    // Fix the date format up front: the 407 response below needs it too.
+    // (fixdate(undefined) would return today's date, hence the guard.)
+    const date2 = date && fixdate(date);
     // Check if the chip number matches the provided chip number
     if (chip != chipnum) {
       return {
@@ -59,9 +67,7 @@ const getvisitordata = async ({ showdate, image, chipnum }) => {
         result: result,
       };
     }
-    // Fix the date format using the fixdate utility function
     console.log("og date" + date);
-    date2 = fixdate(date);
     console.log(date, date2);
     console.log(date2, chip);
 
@@ -100,6 +106,22 @@ const getvisitordata = async ({ showdate, image, chipnum }) => {
     // If all conditions are met, return a success status code and message
     if (BrucellaValid && chip !== undefined && date !== undefined) {
       console.log("valid");
+      // The date the visitor typed must match the certificate (was checked in the browser before).
+      if (date2 !== brucelladate) {
+        return {
+          status: 408,
+          message: "התאריך שהוזן לא תואם לאישור",
+          chip: chip,
+          date: date2,
+        };
+      }
+      const saved = await brucellafiresotre(show, chipnum, date2);
+      if (saved.status !== 201) {
+        return {
+          message: "brucella not added",
+          status: 400,
+        };
+      }
       return {
         message: "brucella is valid",
         status: 201,

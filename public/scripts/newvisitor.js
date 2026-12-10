@@ -29,12 +29,14 @@ const sendData = async (show, chipnum, brucelladate, image) => {
   try {
     console.log("in try");
 
-    const res = await fetch("http://localhost:3000/visitordata", {
+    const res = await fetch("/visitordata", {
       method: "POST",
       body: JSON.stringify({
         showdate: showdate,
         image: image,
         chipnum: chipnum,
+        show: show,
+        brucelladate: brucelladate,
       }),
       headers: {
         "Content-Type": "application/json",
@@ -46,32 +48,15 @@ const sendData = async (show, chipnum, brucelladate, image) => {
     console.log(data);
 
     switch (data["status"]) {
+      // 201: the server already checked the typed date and chip and saved the Brucella date.
       case 201:
-        if (data["date"] == brucelladate && data["chip"] == chipnum) {
-          try {
-            const res2 = await fetch(
-              "http://localhost:3000/brucellafiresotre",
-              {
-                method: "POST",
-                body: JSON.stringify({
-                  show: show,
-                  chipnum: chipnum,
-                  date: brucelladate,
-                }),
-                headers: {
-                  "Content-Type": "application/json",
-                },
-              }
-            );
-            const data2 = await res2.json();
-            console.log(data2);
-            hideLoadingModal();
-            showLoadingModal("ברוצלה נוספה בהצלחה");
-          } catch (error) {
-            console.log(error);
-            showLoadingModal(`brucella not added because of error: ${error}`);
-          }
-        }
+        hideLoadingModal();
+        showLoadingModal("ברוצלה נוספה בהצלחה");
+        break;
+
+      case 408:
+        hideLoadingModal();
+        showLoadingModal("התאריך שהוזן לא תואם לאישור");
         break;
 
       case 401:

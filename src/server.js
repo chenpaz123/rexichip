@@ -1,11 +1,11 @@
 const express = require("express");
+const path = require("path");
 const app = express();
 const cors = require("cors");
 const dogsrouter = require("./routers/dogs");
 const showsrouter = require("./routers/shows");
 const ocrrouter = require("./routers/ocr");
 const visitordatarouter = require("./routers/visitor");
-const brucellarouter = require("./routers/brucella");
 const mangerouter = require("./routers/manger");
 
 app.use(
@@ -20,18 +20,16 @@ app.use(
 );
 
 app.use(express.urlencoded({ extended: true }));
+// Local dev only: Vercel ignores express.static and serves public/ from its CDN.
+app.use(express.static(path.join(__dirname, "../public")));
 app.use(dogsrouter);
 app.use(showsrouter);
 app.use(ocrrouter);
 app.use(visitordatarouter);
-app.use(brucellarouter);
 app.use(mangerouter);
 
 app.get("/", (req, res) => {
-  res.send({
-    message: "Hello World",
-    status: 200,
-  });
+  res.redirect("/pages/index.html");
 });
 
 module.exports = app;

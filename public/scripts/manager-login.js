@@ -1,7 +1,7 @@
 //initialize firebase using ./firebase config.json file
 
 // Initialize Firebase
-import firebasejson from "./firebaseconfig.json" assert { type: "json" };
+import firebasejson from "./firebaseconfig.json" with { type: "json" };
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.19.1/firebase-app.js";
 import {
   getAuth,
