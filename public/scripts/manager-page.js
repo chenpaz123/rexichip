@@ -30,6 +30,7 @@ const managerFetch = async (url, method, body) => {
     const data = await response.json();
     console.log(data);
     if (data.status === 401) alert("אין לך הרשאת מנהל");
+    else if (data.status >= 400 && data.message) alert(data.message);
     getShows();
   } catch (error) {
     console.log(error);
@@ -118,6 +119,10 @@ const setupEventListenersForShow = (show) => {
 
   const updateBtn = document.getElementById(`updateBtn-${show.name}`);
   updateBtn.addEventListener("click", () => {
+    // Start from the current values, so changing only the description keeps name and date.
+    document.getElementById("updateshowName").value = show.name;
+    document.getElementById("updateshowDate").value = show.date.split(".").reverse().join("-"); // DD.MM.YYYY -> YYYY-MM-DD
+    document.getElementById("updateshowDescription").value = show.desc || "";
     const updateShowButton = document.getElementById("updateShowButton");
     // onclick (not addEventListener) so opening the modal for another show replaces the handler
     updateShowButton.onclick = async () => {
