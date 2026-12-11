@@ -5,6 +5,18 @@ const {
   ReadText,
 } = require("../utils/ocr.js");
 
+// Returns the normalized URL, or null. OCR gets the parsed href, so the fetcher can't read the string differently than we validated it.
+const imgurUrl = (image) => {
+  if (typeof image !== "string") return null; // new URL() would stringify arrays and objects
+  try {
+    const url = new URL(image);
+    const plain = !url.port && !url.username && !url.password; // imgur links never carry these
+    return url.protocol === "https:" && url.hostname === "i.imgur.com" && plain ? url.href : null;
+  } catch {
+    return null; // not a URL at all (a path, garbage)
+  }
+};
+
 /**
  * The ocr function takes an image and uses OCR (Optical Character Recognition)
  * to extract information such as dates, chip number, and test result.
@@ -28,9 +40,9 @@ const {
 // to extract information such as dates, chip number, and test result.
 const ocr = async (image) => {
   console.log("ocr started");
-  // Only image URLs (the site sends imgur links): a plain path would make the
-  // server read and OCR its own files.
-  if (typeof image !== "string" || !/^https?:\/\//i.test(image)) {
+  // why: the site only sends its own imgur uploads; any other URL or path would make the server fetch/read arbitrary targets (SSRF, local files, CPU abuse).
+  const url = imgurUrl(image);
+  if (!url) {
     return {
       status: 405,
       message: "אין תמונה",
@@ -40,7 +52,7 @@ const ocr = async (image) => {
   let chip1;
 
   // Read text from the image using OCR
-  const text = await ReadText(image);
+  const text = await ReadText(url);
 
   // Extract dates, chip number, and test result from the OCR text
   const dates = extractDates(text);

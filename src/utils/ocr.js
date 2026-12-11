@@ -50,24 +50,17 @@ const { createWorker } = require("tesseract.js");
 
 // The *.traineddata files sit in the repo root. readOnly: the deploy's disk is
 // read-only on Vercel, so never try to write a cache back.
-const LANG_DIR = path.join(__dirname, "../..");
-// Literal paths on purpose: Vercel's file tracing follows them and bundles the
-// files with the function (it can't see the .wasm tesseract.js-core loads, nor
+const LANG_DIR = process.cwd();
+// Literal paths on purpose: the function files are bundled via outputFileTracingIncludes
+// in next.config.ts (the tracer can't see the .wasm tesseract.js-core loads, nor
 // the language data). Without the language files tesseract would silently
 // download a different model from its CDN instead of failing.
-const ocrFilesMissing = () => {
-  try {
-    require.resolve("tesseract.js-core/tesseract-core-simd.wasm");
-    require.resolve("tesseract.js-core/tesseract-core.wasm");
-  } catch (e) {
-    return true;
-  }
-  return (
-    !fs.existsSync(path.join(__dirname, "../../eng.traineddata")) ||
-    !fs.existsSync(path.join(__dirname, "../../heb.traineddata")) ||
-    !fs.existsSync(path.join(__dirname, "../../osd.traineddata"))
-  );
-};
+const ocrFilesMissing = () =>
+  !fs.existsSync(path.join(process.cwd(), "node_modules/tesseract.js-core/tesseract-core.wasm")) ||
+  !fs.existsSync(path.join(process.cwd(), "node_modules/tesseract.js-core/tesseract-core-simd.wasm")) ||
+  !fs.existsSync(path.join(process.cwd(), "eng.traineddata")) ||
+  !fs.existsSync(path.join(process.cwd(), "heb.traineddata")) ||
+  !fs.existsSync(path.join(process.cwd(), "osd.traineddata"));
 /**
  * Reads the text from an image file using Tesseract.js.
  *

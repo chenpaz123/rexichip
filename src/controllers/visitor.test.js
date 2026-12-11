@@ -29,6 +29,13 @@ describe("getvisitordata", () => {
     expect(brucellafiresotre).toHaveBeenCalledWith(SHOW, CHIP, "10/04/2023");
   });
 
+  test("image rejected by ocr (not imgur): 405 passed through, nothing saved", async () => {
+    ocr.mockResolvedValue({ status: 405, message: "אין תמונה" });
+    const res = await getvisitordata({ ...base, image: "https://evil.com/x.jpg" });
+    expect(res).toEqual({ status: 405, message: "אין תמונה" });
+    expect(brucellafiresotre).not.toHaveBeenCalled();
+  });
+
   test("typed date differs from the certificate: 408 and nothing saved", async () => {
     ocr.mockResolvedValue({ date: "10.04.2023", chip: CHIP, result: true });
     const res = await getvisitordata({ ...base, brucelladate: "11/04/2023" });

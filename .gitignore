@@ -6,3 +6,8 @@ test.js
 src/controllers/manger-Laptop.js
 public/pages/temp
 tests
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+.env*
