@@ -7,9 +7,12 @@ const { auth } = require("../firebase/firebase");
  * A valid token alone isn't enough: anyone can create a Firebase Auth account
  * with the public web config, so the token's email must also be on the
  * MANAGER_EMAILS allowlist (comma-separated env var).
+ *
+ * @param {Request} request
+ * @returns {Promise<Response | null>} null to let the request through, else the 401 response.
  */
-const requireManager = async (req, res, next) => {
-  const token = (req.headers.authorization || "").match(/^Bearer (.+)$/)?.[1];
+const requireManager = async (request) => {
+  const token = (request.headers.get("authorization") || "").match(/^Bearer (.+)$/)?.[1];
   const managers = (process.env.MANAGER_EMAILS || "")
     .split(",")
     .map((email) => email.trim().toLowerCase())
@@ -18,9 +21,9 @@ const requireManager = async (req, res, next) => {
     if (!token) throw new Error("missing token");
     const { email } = await auth.verifyIdToken(token);
     if (!email || !managers.includes(email.toLowerCase())) throw new Error("not a manager");
-    next();
+    return null;
   } catch (error) {
-    res.status(401).send({ status: 401, message: "unauthorized" });
+    return Response.json({ status: 401, message: "unauthorized" }, { status: 401 });
   }
 };
 

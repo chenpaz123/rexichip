@@ -46,7 +46,9 @@ const getvisitordata = async ({ showdate, image, chipnum, show, brucelladate }) 
       };
     }
     // Call the OCR function to get the date and chip number
-    const { date, chip, result } = await ocr(image);
+    const ocrResult = await ocr(image);
+    if (ocrResult.status === 405) return ocrResult; // rejected image: say so, not "chip mismatch"
+    const { date, chip, result } = ocrResult;
     // Fix the date format up front: the 407 response below needs it too.
     // (fixdate(undefined) would return today's date, hence the guard.)
     const date2 = date && fixdate(date);

@@ -1,0 +1,9 @@
+{
+  "appName": "RexiChip",
+  "switchLanguage": "עברית",
+  "home": {
+    "title": "Welcome to RexiChip",
+    "intro": "The new site is under construction. The existing site keeps working as usual in the meantime.",
+    "oldSite": "Go to the existing site"
+  }
+}
