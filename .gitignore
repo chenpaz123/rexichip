@@ -6,3 +6,4 @@ test.js
 src/controllers/manger-Laptop.js
 public/pages/temp
 tests
+public/scripts/firebaseconfig.json
