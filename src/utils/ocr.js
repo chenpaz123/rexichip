@@ -77,8 +77,10 @@ const ocrFilesMissing = () =>
 const MAX_CONCURRENT_OCR = 3;
 let running = 0;
 const waiting = [];
+const MAX_WAITING_OCR = 10; // each queued upload holds its image (MBs) in memory
 const withOcrSlot = async (fn) => {
   if (running >= MAX_CONCURRENT_OCR) {
+    if (waiting.length >= MAX_WAITING_OCR) return "An error occurred: OCR busy, try again";
     await new Promise((resolve) => waiting.push(resolve)); // the finishing call hands us its slot
   } else {
     running++;
@@ -136,4 +138,4 @@ const readTextNow = async (imgfile, oem, psm) => {
   }
 };
 
-module.exports = { extractDates, extractChip, extractResult, ReadText, withOcrSlot, MAX_CONCURRENT_OCR };
+module.exports = { extractDates, extractChip, extractResult, ReadText, withOcrSlot, MAX_CONCURRENT_OCR, MAX_WAITING_OCR };

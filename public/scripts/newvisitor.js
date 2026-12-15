@@ -114,7 +114,7 @@ const getimagedata = async (file) => {
   if (!file || !file.type.startsWith("image/")) throw new Error("not an image");
   let img;
   if (window.createImageBitmap) {
-    img = await createImageBitmap(file, { imageOrientation: "from-image" });
+    img = await createImageBitmap(file); // applies EXIF rotation by default
   } else {
     const objectUrl = URL.createObjectURL(file);
     try {
@@ -130,14 +130,15 @@ const getimagedata = async (file) => {
   }
   const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height)); // never upscale
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round((img.naturalWidth || img.width) * scale);
-  canvas.height = Math.round((img.naturalHeight || img.height) * scale);
+  canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+  canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#fff"; // JPEG has no alpha: transparent PNGs would turn black
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   if (img.close) img.close();
-  return canvas.toDataURL("image/jpeg", 0.85);
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+  return dataUrl.length > 4_200_000 ? canvas.toDataURL("image/jpeg", 0.6) : dataUrl; // stay under Vercel's ~4.5 MB body cap
 };
 
 const extractDate = (str) => {

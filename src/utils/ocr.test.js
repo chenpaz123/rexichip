@@ -1,4 +1,4 @@
-const { withOcrSlot, MAX_CONCURRENT_OCR, ReadText } = require("./ocr");
+const { withOcrSlot, MAX_CONCURRENT_OCR, MAX_WAITING_OCR, ReadText } = require("./ocr");
 
 test("no more than MAX_CONCURRENT_OCR jobs run at once, and every job finishes", async () => {
   let active = 0;
@@ -22,7 +22,7 @@ test("no more than MAX_CONCURRENT_OCR jobs run at once, and every job finishes",
 jest.mock("tesseract.js", () => ({ createWorker: jest.fn() }));
 const { createWorker } = require("tesseract.js");
 
-test("ReadText gives tesseract an errorHandler, so a worker failure rejects the call instead of throwing uncaught", async () => {
+test("ReadText passes tesseract an errorHandler and returns the error text instead of throwing uncaught", async () => {
   const worker = { load: jest.fn().mockRejectedValue("boom"), terminate: jest.fn() };
   createWorker.mockReturnValue(worker);
   const spy = jest.spyOn(console, "error").mockImplementation(() => {});
@@ -32,4 +32,16 @@ test("ReadText gives tesseract an errorHandler, so a worker failure rejects the 
   expect(() => errorHandler("late worker error")).not.toThrow(); // tesseract calls it after rejecting the job
   expect(worker.terminate).toHaveBeenCalled();
   spy.mockRestore();
+});
+
+test("a full queue answers busy at once instead of holding more images in memory", async () => {
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const held = Array.from({ length: MAX_CONCURRENT_OCR + MAX_WAITING_OCR }, () => withOcrSlot(() => gate));
+  const extra = jest.fn(async () => "ran");
+  await expect(withOcrSlot(extra)).resolves.toBe("An error occurred: OCR busy, try again");
+  expect(extra).not.toHaveBeenCalled();
+  release("ok");
+  await Promise.all(held);
+  await expect(withOcrSlot(extra)).resolves.toBe("ran"); // queue drained, slots free again
 });

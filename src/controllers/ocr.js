@@ -6,7 +6,7 @@ const {
 } = require("../utils/ocr.js");
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
-const IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+const IMAGE_DATA_URL = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/; // the page always sends a canvas JPEG
 
 // Returns the decoded image bytes, or null. why: only inline image bytes are accepted, so OCR never fetches a URL or reads a path (SSRF, local files).
 const decodeImage = (image) => {
@@ -15,18 +15,15 @@ const decodeImage = (image) => {
   if (!match) return null;
   const bytes = Buffer.from(match[1], "base64");
   if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) return null;
-  const head = (start, end) => bytes.subarray(start, end).toString("latin1");
-  const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff; // the label alone is client-controlled, so check the real bytes
-  const isPng = head(0, 4) === "\x89PNG";
-  const isWebp = head(0, 4) === "RIFF" && head(8, 12) === "WEBP";
-  return isJpeg || isPng || isWebp ? bytes : null;
+  const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff; // the label is client-controlled; the bytes pick the decoder
+  return isJpeg ? bytes : null;
 };
 
 /**
  * The ocr function takes an image and uses OCR (Optical Character Recognition)
  * to extract information such as dates, chip number, and test result.
  *
- * @param {string} image - The input image as a data URL (data:image/jpeg|png|webp;base64,...).
+ * @param {string} image - The input image as a data URL (data:image/jpeg;base64,...).
  * @returns {Object} An object containing the following properties:
  *  - status: {number} A status code indicating the success or failure of the operation.
  *  - message: {string} A description of the status.

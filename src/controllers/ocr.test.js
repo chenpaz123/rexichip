@@ -11,7 +11,7 @@ const dataUrl = (bytes, type = "image/jpeg") => `data:${type};base64,${bytes.toS
 describe("ocr input", () => {
   beforeEach(() => ReadText.mockReset().mockResolvedValue("939000011003017 26/04/2022 Negative"));
 
-  test("anything but an inline jpeg/png/webp data URL never reaches OCR", async () => {
+  test("anything but an inline JPEG data URL never reaches OCR", async () => {
     for (const image of [
       "https://i.imgur.com/x.jpg", // the server must never fetch a URL
       "http://example.com/x.jpg",
@@ -21,6 +21,9 @@ describe("ocr input", () => {
       "file:///etc/passwd",
       `data:text/plain;base64,${JPEG.toString("base64")}`, // wrong type
       `data:image/gif;base64,${JPEG.toString("base64")}`, // image type we don't accept
+      dataUrl(PNG, "image/png"), // the page only sends JPEG
+      dataUrl(WEBP, "image/webp"),
+      dataUrl(JPEG, "image/png"), // JPEG bytes under another label
       `data:image/svg+xml;base64,${JPEG.toString("base64")}`,
       `data:image/jpeg,${JPEG.toString("hex")}`, // not base64
       "data:image/jpeg;base64,", // empty
@@ -43,7 +46,7 @@ describe("ocr input", () => {
   });
 
   test("a valid data URL is decoded and OCR gets the bytes as a Buffer", async () => {
-    for (const [bytes, type] of [[JPEG, "image/jpeg"], [PNG, "image/png"], [WEBP, "image/webp"]]) {
+    for (const [bytes, type] of [[JPEG, "image/jpeg"]]) {
       ReadText.mockClear();
       const res = await ocr(dataUrl(bytes, type));
       const arg = ReadText.mock.calls[0][0];
