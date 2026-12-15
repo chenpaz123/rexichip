@@ -18,7 +18,8 @@ const onFormSubmit = async () => {
   } catch (error) {
     console.log(error);
     hideLoadingModal();
-    showLoadingModal("אין תמונה");
+    // e.g. a HEIC photo on a browser that can't decode it: say how to fix it, not "no image"
+    showLoadingModal(file ? "לא הצלחנו לקרוא את התמונה. שמרו אותה כ-JPG ונסו שוב" : "אין תמונה");
     return;
   }
   await sendData(show, chipnum, fixdate(brucelladate), image);
