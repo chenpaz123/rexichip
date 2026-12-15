@@ -2,62 +2,7 @@ jest.mock("../firebase/firebase", () => ({ db: {} }));
 const firebase = require("../firebase/firebase");
 const { createShow, updateshow, deleteShow } = require("./manger");
 const { findOrphanDogs } = require("../../scripts/find-orphan-dogs");
-
-// In-memory Firestore: documents keyed by path. Like the real one, deleting a
-// document leaves its subcollections in place, and a batch takes at most 500 writes.
-const makeDb = (db) => {
-  const store = new Map();
-  const childrenOf = (path) =>
-    [...store.keys()].filter((k) => k.startsWith(path + "/") && !k.slice(path.length + 1).includes("/"));
-  const docRef = (path) => ({
-    id: path.split("/").pop(),
-    path,
-    get: async () => ({ exists: store.has(path), data: () => store.get(path) }),
-    set: async (data) => void store.set(path, { ...data }),
-    update: async (data) => {
-      if (!store.has(path)) throw new Error("NOT_FOUND");
-      store.set(path, { ...store.get(path), ...data });
-    },
-    delete: async () => void store.delete(path),
-    collection: (name) => colRef(`${path}/${name}`),
-  });
-  const colRef = (path) => ({
-    doc: (id) => docRef(`${path}/${id}`),
-    limit: () => colRef(path),
-    get: async () => {
-      const docs = childrenOf(path).map((k) => ({ id: k.split("/").pop(), data: () => store.get(k) }));
-      return { docs, size: docs.length, empty: docs.length === 0, forEach: (f) => docs.forEach(f) };
-    },
-    // Real listDocuments() also returns ids that only have subcollections.
-    listDocuments: async () => {
-      const ids = new Set();
-      for (const k of store.keys()) if (k.startsWith(path + "/")) ids.add(k.slice(path.length + 1).split("/")[0]);
-      return [...ids].map((id) => docRef(`${path}/${id}`));
-    },
-  });
-  Object.assign(db, {
-    store,
-    commits: 0,
-    failOnCommit: 0,
-    collection: (name) => colRef(name),
-    batch: () => {
-      const ops = [];
-      return {
-        set: (ref, data) => ops.push([ref.path, data]),
-        commit: async () => {
-          if (ops.length > 500) throw new Error("batch over 500 writes");
-          db.commits++;
-          if (db.commits === db.failOnCommit) throw new Error("network down");
-          ops.forEach(([p, d]) => store.set(p, { ...d }));
-        },
-      };
-    },
-    recursiveDelete: async (ref) => {
-      for (const k of [...store.keys()]) if (k === ref.path || k.startsWith(ref.path + "/")) store.delete(k);
-    },
-  });
-  return db;
-};
+const { makeDb } = require("../test-utils/fakeFirestore");
 
 const OLD = "תערוכת מועדון הפודל - 12.12.2023";
 const dogsOf = (db, show) => [...db.store.keys()].filter((k) => k.startsWith(`shows/${show}/dogs/`));
