@@ -2,33 +2,42 @@
   "name": "node-js",
   "version": "1.0.0",
   "description": "",
-  "main": "./src/app.js",
   "scripts": {
-    "dev": "nodemon ./src/app.js",
-    "start": "node ./src/app.js",
-    "test": "jest --watchAll --verbose"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "jest",
+    "test:watch": "jest --watch"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.1",
     "jest": "^30.5.2",
-    "nodemon": "^3.1.14"
+    "tailwindcss": "4.3.3",
+    "typescript": "^5.9.3"
   },
   "dependencies": {
-    "cors": "^2.8.6",
     "dotenv": "^16.0.3",
-    "express": "^4.22.3",
     "firebase-admin": "^14.6.0",
     "moment": "^2.31.0",
+    "next": "16.5.1",
     "node-fetch": "^2.7.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "tesseract.js": "^3.0.3"
   },
   "overrides": {
     "glob": "^14.0.9",
-    "nodemon": {
-      "minimatch": "^11.0.12"
-    },
     "test-exclude": {
       "minimatch": "^11.0.12"
     },

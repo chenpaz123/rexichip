@@ -37,7 +37,7 @@ const { fixdate } = require("../utils/fixdate");
 // Define the main getvisitordata function
 const getvisitordata = async ({ showdate, image, chipnum, show, brucelladate }) => {
   try {
-    console.log(showdate, image);
+    console.log(showdate); // not the image: it is now a multi-MB data URL
     // Check if image is undefined, return an error status and message if true
     if (image == undefined) {
       return {
@@ -46,7 +46,9 @@ const getvisitordata = async ({ showdate, image, chipnum, show, brucelladate }) 
       };
     }
     // Call the OCR function to get the date and chip number
-    const { date, chip, result } = await ocr(image);
+    const ocrResult = await ocr(image);
+    if (ocrResult.status === 405) return ocrResult; // rejected image: say so, not "chip mismatch"
+    const { date, chip, result } = ocrResult;
     // Fix the date format up front: the 407 response below needs it too.
     // (fixdate(undefined) would return today's date, hence the guard.)
     const date2 = date && fixdate(date);

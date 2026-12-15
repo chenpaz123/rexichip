@@ -5,11 +5,25 @@ const {
   ReadText,
 } = require("../utils/ocr.js");
 
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const IMAGE_DATA_URL = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/; // the page always sends a canvas JPEG
+
+// Returns the decoded image bytes, or null. why: only inline image bytes are accepted, so OCR never fetches a URL or reads a path (SSRF, local files).
+const decodeImage = (image) => {
+  if (typeof image !== "string") return null;
+  const match = IMAGE_DATA_URL.exec(image);
+  if (!match) return null;
+  const bytes = Buffer.from(match[1], "base64");
+  if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) return null;
+  const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff; // the label is client-controlled; the bytes pick the decoder
+  return isJpeg ? bytes : null;
+};
+
 /**
  * The ocr function takes an image and uses OCR (Optical Character Recognition)
  * to extract information such as dates, chip number, and test result.
  *
- * @param {Object} image - The input image.
+ * @param {string} image - The input image as a data URL (data:image/jpeg;base64,...).
  * @returns {Object} An object containing the following properties:
  *  - status: {number} A status code indicating the success or failure of the operation.
  *  - message: {string} A description of the status.
@@ -28,9 +42,8 @@ const {
 // to extract information such as dates, chip number, and test result.
 const ocr = async (image) => {
   console.log("ocr started");
-  // Only image URLs (the site sends imgur links): a plain path would make the
-  // server read and OCR its own files.
-  if (typeof image !== "string" || !/^https?:\/\//i.test(image)) {
+  const bytes = decodeImage(image);
+  if (!bytes) {
     return {
       status: 405,
       message: "אין תמונה",
@@ -40,7 +53,7 @@ const ocr = async (image) => {
   let chip1;
 
   // Read text from the image using OCR
-  const text = await ReadText(image);
+  const text = await ReadText(bytes);
 
   // Extract dates, chip number, and test result from the OCR text
   const dates = extractDates(text);

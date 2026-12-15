@@ -89,6 +89,8 @@ const addDogToShow = async ({
         status: 404,
       };
     }
+    // Any other failure (bad input, Firestore): the page needs a status in the body, an empty reply breaks its response.json().
+    return { message: "שגיאת שרת", status: 500 };
   }
 };
 
