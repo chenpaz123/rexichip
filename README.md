@@ -12,6 +12,9 @@ npm install
 
 Put the Firebase service account at `src/firebase/key.json` (or set `FIREBASE_SERVICE_ACCOUNT` to its JSON),
 and set `MANAGER_EMAILS` (comma-separated) to the emails allowed to manage shows.
+Set `FIREBASE_WEB_API_KEY` to the browser Firebase key: the pages load their config from `/scripts/firebaseconfig.json`,
+which the server builds from `public/scripts/firebaseconfig.example.json` plus that key (the key is never committed).
+Do not create `public/scripts/firebaseconfig.json` locally: `next dev` fails on the clash and `next start` would serve it instead of the env key.
 For local dev you can put these in `.env.local` instead (gitignored).
 
 ## Usage

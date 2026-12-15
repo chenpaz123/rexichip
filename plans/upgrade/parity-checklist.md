@@ -41,7 +41,7 @@ Check when the new page replaces it:
 - `addDogToShow` receives the raw Moag payload, with `Show` as the full `"name - date"` string.
 - The 201 / 400 / 500 / 404 branches and the "no JSON body" case are handled.
 - Vet session (localStorage keys) and the logout that clears `showname`, `vetfirstname`, `vetlastname`, `vetloggedin` still work, or are replaced by something equivalent and tested.
-- `scripts/firebaseconfig.json` is still served as `application/json` (the old module imports it with `with { type: "json" }`).
+- `scripts/firebaseconfig.json` is still served as `application/json` (the old module imports it with `with { type: "json" }`). It is now a route built from `FIREBASE_WEB_API_KEY` (503 when unset); the key is not in git.
 
 ## 3. Vet interface (`vet-interface.html` + `vet-login-script.js`)
 
