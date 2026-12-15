@@ -14,3 +14,4 @@ next-env.d.ts
 
 # Browser Firebase config: served by app/scripts/firebaseconfig.json/route.ts from FIREBASE_WEB_API_KEY
 public/scripts/firebaseconfig.json
+backups/
