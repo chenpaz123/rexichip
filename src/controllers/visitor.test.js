@@ -8,7 +8,7 @@ const CHIP = "939000007508553";
 const SHOW = "תערוכה בין לאומית - 26.05.2023";
 const base = {
   showdate: "26.05.2023",
-  image: "https://i.imgur.com/x.jpg",
+  image: "data:image/jpeg;base64,/9j/4AAQ",
   chipnum: CHIP,
   show: SHOW,
   brucelladate: "10/04/2023",
@@ -29,7 +29,7 @@ describe("getvisitordata", () => {
     expect(brucellafiresotre).toHaveBeenCalledWith(SHOW, CHIP, "10/04/2023");
   });
 
-  test("image rejected by ocr (not imgur): 405 passed through, nothing saved", async () => {
+  test("image rejected by ocr (not an image data URL): 405 passed through, nothing saved", async () => {
     ocr.mockResolvedValue({ status: 405, message: "אין תמונה" });
     const res = await getvisitordata({ ...base, image: "https://evil.com/x.jpg" });
     expect(res).toEqual({ status: 405, message: "אין תמונה" });

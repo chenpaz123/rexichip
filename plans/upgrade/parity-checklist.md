@@ -12,15 +12,15 @@ Common to every flow:
 
 Calls it makes:
 - `GET /getallshows` (via `getshows.js`) to fill the show dropdown. Reads `data.shows[]` (`name`, `date`, `desc`) and `data.status` / `data.message`; empty list comes back as status 400 `"no shows available"`.
-- `POST https://api.imgur.com/3/image/` (browser straight to Imgur, client ID in the script) to host the Brucella certificate image; reads `data.data.link`.
-- `POST /visitordata` with `{showdate, image, chipnum, show, brucelladate}`. `showdate` is the part of the `"name - date"` show string after the dash; `image` is the Imgur URL.
+- No image host: the browser shrinks the certificate photo (longest side at most 2000 px, JPEG 0.85) and sends it inline as a data URL.
+- `POST /visitordata` with `{showdate, image, chipnum, show, brucelladate}`. `showdate` is the part of the `"name - date"` show string after the dash; `image` is the `data:image/jpeg;base64,...` data URL.
   Statuses the page handles: 201 saved, 401 no chip, 402 Brucella not valid, 403 no Brucella date, 405 no image, 406 chip mismatch, 407 not negative, 408 date mismatch, anything else = generic error.
   This call runs OCR server-side (tesseract) and writes the Brucella date to Firestore.
 
 Check when the new page replaces it:
 - Same body keys and the same `"name - date"` show string format (date after the dash).
 - All nine status branches show the right (Hebrew and, now, English) message, including the default branch.
-- Image is sent as an `https://i.imgur.com/...` URL only (what the Imgur upload returns); `ocr()` returns 405 for anything else (other hosts, http, local paths are refused on purpose). `/visitordata` passes that 405 through unchanged.
+- Image is sent as an inline `data:image/(jpeg|png|webp);base64,...` data URL only; `ocr()` returns 405 for anything else (URLs, local paths, non-image bytes, over 4 MB decoded are refused on purpose) and never fetches a URL. `/visitordata` passes that 405 through unchanged. Vercel caps request bodies at about 4.5 MB.
 - A real certificate photo goes through end to end on the Vercel preview (OCR needs the traced `*.traineddata` and wasm files; a 200 with `"OCR files missing"` text means tracing failed). Memory of the function must be at least 2048 MB.
 - Loading modal / disabled submit while the request runs (OCR takes about 7 s locally).
 - The dropdown handles an empty show list and a failed fetch.

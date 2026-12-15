@@ -37,7 +37,7 @@ const { fixdate } = require("../utils/fixdate");
 // Define the main getvisitordata function
 const getvisitordata = async ({ showdate, image, chipnum, show, brucelladate }) => {
   try {
-    console.log(showdate, image);
+    console.log(showdate); // not the image: it is now a multi-MB data URL
     // Check if image is undefined, return an error status and message if true
     if (image == undefined) {
       return {

@@ -5,23 +5,28 @@ const {
   ReadText,
 } = require("../utils/ocr.js");
 
-// Returns the normalized URL, or null. OCR gets the parsed href, so the fetcher can't read the string differently than we validated it.
-const imgurUrl = (image) => {
-  if (typeof image !== "string") return null; // new URL() would stringify arrays and objects
-  try {
-    const url = new URL(image);
-    const plain = !url.port && !url.username && !url.password; // imgur links never carry these
-    return url.protocol === "https:" && url.hostname === "i.imgur.com" && plain ? url.href : null;
-  } catch {
-    return null; // not a URL at all (a path, garbage)
-  }
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+
+// Returns the decoded image bytes, or null. why: only inline image bytes are accepted, so OCR never fetches a URL or reads a path (SSRF, local files).
+const decodeImage = (image) => {
+  if (typeof image !== "string") return null;
+  const match = IMAGE_DATA_URL.exec(image);
+  if (!match) return null;
+  const bytes = Buffer.from(match[1], "base64");
+  if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) return null;
+  const head = (start, end) => bytes.subarray(start, end).toString("latin1");
+  const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff; // the label alone is client-controlled, so check the real bytes
+  const isPng = head(0, 4) === "\x89PNG";
+  const isWebp = head(0, 4) === "RIFF" && head(8, 12) === "WEBP";
+  return isJpeg || isPng || isWebp ? bytes : null;
 };
 
 /**
  * The ocr function takes an image and uses OCR (Optical Character Recognition)
  * to extract information such as dates, chip number, and test result.
  *
- * @param {Object} image - The input image.
+ * @param {string} image - The input image as a data URL (data:image/jpeg|png|webp;base64,...).
  * @returns {Object} An object containing the following properties:
  *  - status: {number} A status code indicating the success or failure of the operation.
  *  - message: {string} A description of the status.
@@ -40,9 +45,8 @@ const imgurUrl = (image) => {
 // to extract information such as dates, chip number, and test result.
 const ocr = async (image) => {
   console.log("ocr started");
-  // why: the site only sends its own imgur uploads; any other URL or path would make the server fetch/read arbitrary targets (SSRF, local files, CPU abuse).
-  const url = imgurUrl(image);
-  if (!url) {
+  const bytes = decodeImage(image);
+  if (!bytes) {
     return {
       status: 405,
       message: "אין תמונה",
@@ -52,7 +56,7 @@ const ocr = async (image) => {
   let chip1;
 
   // Read text from the image using OCR
-  const text = await ReadText(url);
+  const text = await ReadText(bytes);
 
   // Extract dates, chip number, and test result from the OCR text
   const dates = extractDates(text);

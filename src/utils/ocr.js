@@ -103,7 +103,12 @@ const readTextNow = async (imgfile, oem, psm) => {
   }
   // A fresh worker per call: a terminated worker can't be reused, which is
   // what the old hand-patched node_modules/tesseract.js/src/createWorker.js hid.
-  const worker = createWorker({ cachePath: LANG_DIR, cacheMethod: "readOnly" });
+  // errorHandler: without it tesseract throws inside its worker message handler (uncaught, can kill the instance); with it the failure rejects the awaited call below.
+  const worker = createWorker({
+    cachePath: LANG_DIR,
+    cacheMethod: "readOnly",
+    errorHandler: (e) => console.error("tesseract worker error:", e),
+  });
 
   try {
     await worker.load();

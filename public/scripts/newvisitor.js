@@ -12,8 +12,16 @@ const onFormSubmit = async () => {
   var chipnum = document.getElementById("chipnum").value;
   var brucelladate = document.getElementById("brucelladate").value;
   const file = document.getElementById("file").files[0];
-  const fileurl = await getimageurl(file);
-  await sendData(show, chipnum, fixdate(brucelladate), fileurl);
+  let image;
+  try {
+    image = await getimagedata(file);
+  } catch (error) {
+    console.log(error);
+    hideLoadingModal();
+    showLoadingModal("אין תמונה");
+    return;
+  }
+  await sendData(show, chipnum, fixdate(brucelladate), image);
 };
 document.getElementById("button1").addEventListener("click", onFormSubmit);
 
@@ -100,19 +108,36 @@ const sendData = async (show, chipnum, brucelladate, image) => {
   }
 };
 
-const getimageurl = async (image) => {
-  const fd = new FormData();
-  fd.append("image", image);
-  const res = await fetch("https://api.imgur.com/3/image/", {
-    method: "POST",
-    headers: {
-      Authorization: "Client-ID 24b0bf9b2a9f520",
-    },
-    body: fd,
-  });
-  const data = await res.json();
-  console.log(data.data.link);
-  return data.data.link;
+// shortcut: Vercel caps request bodies at ~4.5 MB; the 2000 px / 0.85 JPEG resize keeps typical photos well under it, but a huge image could still exceed it. Upgrade to a signed-URL or blob upload if that happens.
+const MAX_SIDE = 2000;
+const getimagedata = async (file) => {
+  if (!file || !file.type.startsWith("image/")) throw new Error("not an image");
+  let img;
+  if (window.createImageBitmap) {
+    img = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } else {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("image failed to load"));
+        el.src = objectUrl;
+      });
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+  const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height)); // never upscale
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round((img.naturalWidth || img.width) * scale);
+  canvas.height = Math.round((img.naturalHeight || img.height) * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff"; // JPEG has no alpha: transparent PNGs would turn black
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if (img.close) img.close();
+  return canvas.toDataURL("image/jpeg", 0.85);
 };
 
 const extractDate = (str) => {
