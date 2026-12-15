@@ -20,7 +20,7 @@ Order: **gate and vet first** (that's the bottleneck at 1000 dogs), on a gradual
 | Gate | Green/red with a reason, entry record, manual vet override, live queue screen |
 | Internet | Assume yes in v1 (offline later) |
 | Ministry data | Both: fake dogs plus a fake server for scale, plus a few real dogs (with consent) |
-| Vet identification | Licence number + **last name**, checked **on the server** with an exact match against the registry (data.gov.il); plus a recommendation: a show-day gate code from the organizer (see below) |
+| Vet identification | Licence number + **last name**, checked **on the server** with an exact match against the registry (data.gov.il); **no gate code in v1** (Chen, 2026-12-15); add it before real use |
 | Brucellosis | Valid only if the test date is **no more than one year before the show day**, and not after it |
 | Hardware | Pi exists, not checked lately |
 
@@ -56,7 +56,7 @@ Order: **gate and vet first** (that's the bottleneck at 1000 dogs), on a gradual
 
 ## Phases (each one closes and is verifiable on its own)
 
-### P0: Foundation: Next.js + TS + i18n, server logic reused. Status: NOT STARTED
+### P0: Foundation: Next.js + TS + i18n, server logic reused. Status: DONE (PR #2, merged 2026-12-15; design in `p0-design.md`)
 - [ ] Next.js (App Router) + TS in the repo; route handlers call the existing controllers (show list, visitor, manager, dogs)
 - [ ] he/en i18n with `dir` rtl/ltr; a shared layout and design system (one visual language)
 - [ ] A parity checklist for each existing flow (upload, vet, manager, show list); the old pages are deleted only once their flow passes it
@@ -70,12 +70,12 @@ Order: **gate and vet first** (that's the bottleneck at 1000 dogs), on a gradual
 **Verification:** migration tests on an in-memory Firestore or emulator (show + 1000 dogs, a second run changes nothing); dry-run on production prints a report without writing; renaming a show = changing a field.
 
 ### P2: Gate v1. Status: NOT STARTED
-- [ ] Vet login **on the server**: licence number + last name, exact match against the registry (not `q=`), + a gate code for the show day; a session for the vet
+- [ ] Vet login **on the server**: licence number + last name, exact match against the registry (not `q=`); a session for the vet. `shortcut: no show-day gate code in v1 (Chen's call), so anyone who looks up a licence in the public registry can log in; add the code before a real show.`
 - [ ] Brucellosis validity: test date ∈ [show day − 1 year, show day], with leap years handled
 - [ ] A scan channel per gate in RTDB (`gates/{gateId}/scan`); an update to the Pi script
 - [ ] A decision screen: large green/red with a reason (rabies expired / brucellosis missing / chip not registered)
 - [ ] Record an entry + manual override with a mandatory note
-**Verification:** unit tests for the decision logic (all combinations + edges: missing dates, exactly one year before including a leap year, a test date after the show day); vet login: wrong licence / wrong last name / wrong gate code / a free name like "דוד" → refused; a simulated scan → correct screen within ≤2s on a preview; two parallel gates don't interfere with each other.
+**Verification:** unit tests for the decision logic (all combinations + edges: missing dates, exactly one year before including a leap year, a test date after the show day); vet login: wrong licence / wrong last name / a free name like "דוד" → refused; a simulated scan → correct screen within ≤2s on a preview; two parallel gates don't interfere with each other.
 
 ### P3: Simulation for 1000 dogs + fake Ministry server. Status: NOT STARTED
 - [ ] A fake Ministry server (mock mode via an environment variable); 1000 made-up dogs, with no real people's data
@@ -97,7 +97,7 @@ Order: **gate and vet first** (that's the bottleneck at 1000 dogs), on a gradual
 - **Data:** v1 is descriptive (entry counts); later diagnostic (where they get stuck, why refused).
 - **Adoption (7P):** no customer yet. The demo is the "Promotion"; a club is the "Place" in the future.
 - **Agile:** after each phase, a preview and a short demo to Chen before moving on.
-- **Security:** vet identification = licence + last name (public data) + a show-day gate code from the organizer. The service key leaked in the original's history needs revoking (outside this repo).
+- **Security:** vet identification = licence + last name (public data); the show-day gate code is deferred until before real use. The leaked service key was rotated and old keys disabled (2026-12-10/15).
 
 ## Open questions for Chen
-1. Gate code from the organizer: add it (my recommendation), or is licence + last name enough?
+1. ~~Gate code from the organizer~~ — decided 2026-12-15: not in v1; add before real use.
