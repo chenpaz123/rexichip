@@ -46,6 +46,7 @@ const makeDb = (db) => {
     store,
     commits: 0,
     failOnCommit: 0, // the nth commit throws and applies nothing
+    dropWrites: false, // commits "succeed" but nothing lands
     collection: (name) => colRef(name),
     batch: () => {
       const ops = [];
@@ -56,6 +57,7 @@ const makeDb = (db) => {
           if (ops.length > 500) throw new Error("batch over 500 writes");
           db.commits++;
           if (db.commits === db.failOnCommit) throw new Error("network down");
+          if (db.dropWrites) return;
           // Atomic like the real one: a missing doc fails the whole batch.
           if (ops.some(([p, , isUpdate]) => isUpdate && !store.has(p))) throw new Error("NOT_FOUND");
           ops.forEach(([p, d, isUpdate]) => store.set(p, isUpdate ? { ...store.get(p), ...d } : { ...d }));
