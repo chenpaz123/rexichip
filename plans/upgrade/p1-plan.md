@@ -1,4 +1,4 @@
-# P1 — Data model v2 + migration (plan, awaiting Chen's approval)
+# P1 — Data model v2 + migration (plan, approved by Chen 2026-12-15)
 
 Architect: Opus subagent, 2026-12-15, read-only. Gated by the conductor: the key claims below (brucella `set` without merge, button-id collision, client-supplied `showdate`, id parsing in `getallshows`) were re-checked in the code.
 
@@ -64,11 +64,11 @@ Cached old JS / stale vet `localStorage` → 410, nothing written. Apply–deplo
 ## Size
 PR-1 ≈ 300 LOC (half tests). PR-2 ≈ 9 code files + 5 test files, ≈ +500/−130 LOC total, half tests.
 
-## Decisions for Chen
-1. B (recommended) or A?
-2. Date format: ISO `YYYY-MM-DD` (recommended) or keep `DD.MM.YYYY`?
-3. Stuck test show: delete after PR-2 from the manager page (recommended; doubles as a live test) or now in the console?
-4. Fix `brucellafiresotre` to `set(..., {merge: true})` so a re-upload doesn't wipe the Ministry fields on the dog? (recommended, 1 line)
+## Decisions (Chen, 2026-12-15)
+1. **B** — backfill fields in place; existing ids stay as opaque ids.
+2. **ISO `YYYY-MM-DD`** for the stored date (displayed as DD.MM.YYYY).
+3. Stuck test show: delete **after PR-2 from the manager page** (live delete test).
+4. **Yes** — `brucellafiresotre` uses `set(..., {merge: true})` (in PR-2).
 
 ## Not verified
 Production data (dog counts, orphans, field types); the no-index claim for the equality query; Vercel cache headers for `public/`; whether the Ministry payload holds personal data.
