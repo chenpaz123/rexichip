@@ -198,9 +198,13 @@ if (require.main === module) {
     process.exitCode = 1;
   } else {
     const { db } = require("../src/firebase/firebase"); // only now: a bad command line never loads credentials
-    main(argv, db, { projectId: readProjectId() }).then((code) => {
-      process.exitCode = code; // not process.exit(): let stdout flush
-    });
+    main(argv, db, { projectId: readProjectId() })
+      .catch((error) => {
+        console.error(`FAILED: ${error.message}`);
+        return 1;
+      })
+      // exit once stdout has drained: firebase-admin keeps connections open, so the process would not end on its own
+      .then((code) => process.stdout.write("", () => process.exit(code)));
   }
 }
 
